@@ -14,6 +14,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAccounts, useSaveSettings } from '@/hooks/useAccounts';
+import { needsReconnecting } from '@/lib/reconnect';
 import { cn } from '@/lib/utils';
 import type { Account, Profile } from '@/lib/types';
 
@@ -65,6 +66,11 @@ function AccountRow({
         </span>
         {account.username && account.displayName && (
           <span className="block truncate text-xs text-muted-foreground">@{account.username}</span>
+        )}
+        {needsReconnecting(account) && (
+          <span className="block truncate text-xs text-[var(--chat-warning-fg)]">
+            Needs reconnecting in Zernio
+          </span>
         )}
       </span>
       <input

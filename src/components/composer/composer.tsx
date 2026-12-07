@@ -23,7 +23,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import { apiFetch, ApiError } from '@/lib/api-client';
+import { apiFetch } from '@/lib/api-client';
+import { needsReconnecting, RECONNECT_SEND_MESSAGE, sendErrorMessage } from '@/lib/reconnect';
 import { isWhatsApp, supportsAttachments, supportsReply, supportsTyping } from '@/lib/capabilities';
 import { messagePreviewText } from '@/lib/format';
 import { isWhatsAppOutside24h, makeOptimisticMessage } from '@/lib/optimistic';
@@ -89,6 +90,7 @@ interface StagedAttachment {
 
 export function Composer({
   conversation,
+  account,
   replyingTo,
   onCancelReply,
   addOptimistic,
@@ -288,7 +290,7 @@ export function Composer({
     } catch (err) {
       removeOptimistic(stub.id);
       onError?.();
-      toast.error(err instanceof ApiError ? err.message : errorMessage);
+      toast.error(sendErrorMessage({ error: err, account, fallback: errorMessage }));
       return false;
     } finally {
       setBusy?.(false);
@@ -472,6 +474,11 @@ export function Composer({
 
   return (
     <footer className="flex-none space-y-2 border-t border-[var(--chat-border)] bg-[var(--chat-surface)] p-3">
+      {needsReconnecting(account) && (
+        <p className="rounded-lg bg-[var(--chat-warning-bg)] px-3 py-1.5 text-xs text-[var(--chat-warning-fg)]">
+          {RECONNECT_SEND_MESSAGE}
+        </p>
+      )}
       {/* Drop overlay: purely visual; the document-level listeners do the work. */}
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-background/80">

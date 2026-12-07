@@ -35,9 +35,7 @@ export async function fetchMessageAccounts(opts?: {
   if (accountsPage instanceof Response) return accountsPage;
   if (profilesPage instanceof Response) return profilesPage;
 
-  const accounts = accountsPage.data.filter(
-    (a) => MESSAGE_PLATFORMS.includes(a.platform) && a.status !== 'disconnected',
-  );
+  const accounts = accountsPage.data.filter((a) => MESSAGE_PLATFORMS.includes(a.platform));
   const data = { accounts, profiles: profilesPage.data };
   cache = { data, expiresAt: Date.now() + ACCOUNTS_CACHE_TTL_MS };
   return data;

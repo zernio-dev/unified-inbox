@@ -17,6 +17,7 @@ import {
   type ConversationSortKey,
 } from '@/lib/merge';
 import { queryKeys } from '@/lib/query-keys';
+import { splitFailedAccounts, type FailedAccount } from '@/lib/reconnect';
 import type { Conversation } from '@/lib/types';
 
 // Sidebar poll, slower than the open thread (5s): lower-signal, larger page.
@@ -33,7 +34,7 @@ export interface ConversationFilters {
 interface ConversationsResponse {
   data?: Conversation[];
   pagination?: { hasMore?: boolean; nextCursor?: string | null };
-  meta?: { failedAccounts?: { accountId?: string; accountUsername?: string; error?: string }[] };
+  meta?: { failedAccounts?: FailedAccount[] };
 }
 
 interface ConversationsPage {
@@ -41,6 +42,12 @@ interface ConversationsPage {
   hasMore: boolean;
   nextCursor: string | null;
   failedAccounts: string[];
+  reconnectAccounts: string[];
+}
+
+function accountFailures(failed: FailedAccount[]) {
+  const split = splitFailedAccounts(failed);
+  return { failedAccounts: split.failed, reconnectAccounts: split.reconnect };
 }
 
 async function fetchConversationsPage({
@@ -66,9 +73,7 @@ async function fetchConversationsPage({
     conversations: body.data ?? [],
     hasMore: body.pagination?.hasMore ?? false,
     nextCursor: body.pagination?.nextCursor ?? null,
-    failedAccounts: (body.meta?.failedAccounts ?? []).map(
-      (f) => f.accountUsername || f.accountId || f.error || 'unknown',
-    ),
+    ...accountFailures(body.meta?.failedAccounts ?? []),
   };
 }
 
@@ -90,6 +95,7 @@ export function useConversations(filters: ConversationFilters): {
   patchConversation: (id: string, patch: Partial<Conversation>) => void;
   addConversation: (c: Conversation) => void;
   failedAccounts: string[];
+  reconnectAccounts: string[];
 } {
   const queryClient = useQueryClient();
   const { platform, accountId } = filters;
@@ -207,5 +213,6 @@ export function useConversations(filters: ConversationFilters): {
     patchConversation,
     addConversation,
     failedAccounts: headQuery.data?.failedAccounts ?? [],
+    reconnectAccounts: headQuery.data?.reconnectAccounts ?? [],
   };
 }
