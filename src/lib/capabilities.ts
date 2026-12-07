@@ -7,9 +7,9 @@ export const supportsReply = has(['whatsapp', 'telegram']);
 export const supportsReactions = has(['whatsapp', 'telegram']);
 export const supportsTyping = has(['facebook', 'telegram', 'whatsapp']);
 export const supportsEdit = has(['telegram']);
-export const supportsDelete = has(['telegram', 'twitter', 'bluesky', 'reddit']);
+export const supportsDelete = has(['telegram', 'twitter', 'bluesky']);
 
-export const NEW_CONVERSATION_PLATFORMS: Platform[] = ['twitter', 'bluesky', 'reddit', 'whatsapp'];
+export const NEW_CONVERSATION_PLATFORMS: Platform[] = ['twitter', 'bluesky', 'whatsapp'];
 export const MESSAGE_PLATFORMS: Platform[] = [
   'facebook',
   'instagram',

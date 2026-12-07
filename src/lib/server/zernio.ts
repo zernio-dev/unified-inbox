@@ -1,7 +1,6 @@
 import packageJson from '../../../package.json';
 
 const BASE = (process.env.ZERNIO_API_URL || 'https://api.zernio.com/v2').replace(/\/$/, '');
-const V1_BASE = (process.env.ZERNIO_V1_API_URL || 'https://zernio.com/api/v1').replace(/\/$/, '');
 const USER_AGENT = `unified-inbox/${packageJson.version}`;
 
 const FORWARDED_HEADERS = [
@@ -35,10 +34,6 @@ function authorizedFetch(url: string, init?: RequestInit): Promise<Response> {
 
 export function zernioFetch(path: string, init?: RequestInit): Promise<Response> {
   return authorizedFetch(`${BASE}${path}`, init);
-}
-
-export function zernioV1Fetch(path: string, init?: RequestInit): Promise<Response> {
-  return authorizedFetch(`${V1_BASE}${path}`, init);
 }
 
 export function sendJson(opts: {
@@ -112,7 +107,6 @@ export function pickFields(
   return Object.fromEntries(fields.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
 }
 
-/** One-shot proxy: forward allowed query params and (optionally) the JSON body, return passthrough. */
 export async function proxy(opts: {
   req: Request;
   path: string;

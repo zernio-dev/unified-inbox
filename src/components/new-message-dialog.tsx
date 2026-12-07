@@ -35,8 +35,6 @@ function recipientFieldForPlatform(platform: Platform): { label: string; placeho
   switch (platform) {
     case 'bluesky':
       return { label: 'Handle', placeholder: 'name.bsky.social' };
-    case 'reddit':
-      return { label: 'Username', placeholder: 'u/username' };
     case 'whatsapp':
       return { label: 'Phone number', placeholder: '+1 555 123 4567' };
     default:
@@ -44,12 +42,9 @@ function recipientFieldForPlatform(platform: Platform): { label: string; placeho
   }
 }
 
-/** Strip a leading @ or u/ (and surrounding whitespace) from a typed handle. */
+/** Strip a leading @ (and surrounding whitespace) from a typed handle. */
 function normalizeHandle(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^@/, '')
-    .replace(/^\/?u\//i, '');
+  return raw.trim().replace(/^@/, '');
 }
 
 interface CreateConversationResponse {
@@ -58,7 +53,7 @@ interface CreateConversationResponse {
 
 /**
  * Composer for initiating a brand-new conversation. Only platforms that can
- * cold-initiate a DM are listed (X / Bluesky / Reddit / WhatsApp). WhatsApp
+ * cold-initiate a DM are listed (X / Bluesky / WhatsApp). WhatsApp
  * can't send freeform to a cold contact (Meta requires an approved template),
  * so it swaps the message textarea for the template picker.
  */
@@ -107,7 +102,7 @@ export function NewMessageDialog({
       ? wa.previewBody || `[template] ${wa.templateName}`
       : message.trim();
     try {
-      const body: Record<string, unknown> = { accountId, platform };
+      const body: Record<string, unknown> = { accountId };
       if (isWhatsApp) {
         body.to = `+${recipient.replace(/[^\d]/g, '')}`;
         body.template = { type: 'generic', elements: [wa.buildPayload()] };
@@ -165,7 +160,7 @@ export function NewMessageDialog({
         {eligible.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             None of your connected accounts support starting a new conversation. X, Bluesky,
-            Reddit, and WhatsApp do.
+            and WhatsApp do.
           </p>
         ) : (
           <div className="space-y-3">

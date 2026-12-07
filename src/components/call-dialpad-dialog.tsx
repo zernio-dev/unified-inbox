@@ -151,6 +151,7 @@ export function CallDialpadDialog({
   onClose: () => void;
 }) {
   const [to, setTo] = useState(initialTo);
+  const dialTo = to.replace(/[\s-]/g, '');
   const [body, setBody] = useState(DEFAULT_PROMPT_BODY);
   const [estimate, setEstimate] = useState<{ perMinuteUsd: number; country?: string } | null>(
     null,
@@ -179,7 +180,7 @@ export function CallDialpadDialog({
    */
   const probePermission = useCallback(async (): Promise<boolean> => {
     const r = await fetch(
-      `/api/whatsapp/call-permissions?accountId=${encodeURIComponent(accountId)}&to=${encodeURIComponent(to)}`,
+      `/api/whatsapp/call-permissions?accountId=${encodeURIComponent(accountId)}&to=${encodeURIComponent(dialTo)}`,
       { cache: 'no-store' },
     );
     const p = (await r.json().catch((): null => null)) as PermissionResponse | null;
@@ -194,7 +195,7 @@ export function CallDialpadDialog({
     }
     setPerms(p);
     return !!p.actions?.find((a) => a.actionName === 'start_call')?.canPerformAction;
-  }, [accountId, to]);
+  }, [accountId, dialTo]);
 
   const check = useCallback(async () => {
     setState('checking');
@@ -203,7 +204,7 @@ export function CallDialpadDialog({
     try {
       // Best-effort cost estimate; never hard-fails the permission check.
       const ests = (await fetch(
-        `/api/whatsapp/calls/estimate?accountId=${encodeURIComponent(accountId)}&to=${encodeURIComponent(to)}&minutes=1`,
+        `/api/whatsapp/calls/estimate?accountId=${encodeURIComponent(accountId)}&to=${encodeURIComponent(dialTo)}&minutes=1`,
         { cache: 'no-store' },
       )
         .then((r) => r.json())
@@ -220,7 +221,7 @@ export function CallDialpadDialog({
     } finally {
       setBusy(false);
     }
-  }, [accountId, to, probePermission]);
+  }, [accountId, dialTo, probePermission]);
 
   // Auto-check on open (the dialog always opens prefilled from the thread).
   const autoChecked = useRef(false);
@@ -301,7 +302,7 @@ export function CallDialpadDialog({
         body: JSON.stringify({
           action: 'send_call_permission_request',
           accountId,
-          to,
+          to: dialTo,
           bodyText: body || DEFAULT_PROMPT_BODY,
         }),
       });
@@ -346,7 +347,7 @@ export function CallDialpadDialog({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           accountId,
-          to,
+          to: dialTo,
           ...(forwardTo ? { forwardTo } : {}),
           ...(recordMode !== 'default' ? { recordOverride: recordMode === 'on' } : {}),
         }),

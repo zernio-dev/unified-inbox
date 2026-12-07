@@ -22,7 +22,7 @@
 - **Full WhatsApp messaging.** Templates with variable preview, interactive buttons, lists, CTA links, WhatsApp Flows, location and contact cards, voice notes recorded in the browser, reactions, and quoted replies.
 - **24-hour window enforcement.** Outside WhatsApp's customer service window the composer switches to approved templates automatically.
 - **Read receipts and delivery ticks.** Sent, delivered, read (blue ticks), failed with the platform's error message, plus optimistic sending states.
-- **Start conversations.** New outbound DMs on X, Bluesky, Reddit, and WhatsApp (template-based).
+- **Start conversations.** New outbound DMs on X, Bluesky, and WhatsApp (template-based).
 - **Rich message rendering.** Photos, videos, voice messages, files, stickers, shared posts, story replies, edits with history, deleted-message indicators.
 - **Block and unblock** WhatsApp contacts from the thread.
 - **WhatsApp Business Calling** dial pad (optional, behind a flag).
@@ -64,9 +64,6 @@ ZERNIO_API_KEY=
 
 # Optional. Defaults to https://api.zernio.com/v2
 # ZERNIO_API_URL=
-
-# Optional. Defaults to https://zernio.com/api/v1 (only for starting Reddit conversations)
-# ZERNIO_V1_API_URL=
 
 # Optional. Set to 'true' to enable the WhatsApp Business Calling dial pad.
 # NEXT_PUBLIC_WHATSAPP_CALLING_ENABLED=

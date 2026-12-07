@@ -43,13 +43,13 @@ describe('capability gates', () => {
   });
 
   it('supportsDelete', () => {
-    expectGate(supportsDelete, ['telegram', 'twitter', 'bluesky', 'reddit']);
+    expectGate(supportsDelete, ['telegram', 'twitter', 'bluesky']);
   });
 });
 
 describe('platform constants', () => {
   it('NEW_CONVERSATION_PLATFORMS', () => {
-    expect(NEW_CONVERSATION_PLATFORMS).toEqual(['twitter', 'bluesky', 'reddit', 'whatsapp']);
+    expect(NEW_CONVERSATION_PLATFORMS).toEqual(['twitter', 'bluesky', 'whatsapp']);
   });
 
   it('MESSAGE_PLATFORMS covers all seven platforms', () => {
