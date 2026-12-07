@@ -12,7 +12,7 @@ import { useRateLimitState, type ApiError } from '@/lib/api-client';
  */
 export function classifyApiError(error: ApiError | null): 'setup' | 'addon' | null {
   if (!error) return null;
-  if (error.code === 'INBOX_REQUIRED') return 'addon';
+  if (error.code === 'inbox_required') return 'addon';
   if (error.status === 401 || error.code === 'missing_api_key') return 'setup';
   return null;
 }

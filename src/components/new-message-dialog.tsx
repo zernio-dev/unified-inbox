@@ -53,8 +53,7 @@ function normalizeHandle(raw: string): string {
 }
 
 interface CreateConversationResponse {
-  success?: boolean;
-  data?: { conversationId: string; participantId?: string; participantName?: string };
+  conversationId?: string;
 }
 
 /**
@@ -85,7 +84,7 @@ export function NewMessageDialog({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const account = eligible.find((a) => a._id === accountId);
+  const account = eligible.find((a) => a.id === accountId);
   const platform = account?.platform;
   const isWhatsApp = platform === 'whatsapp';
   const field = recipientFieldForPlatform(platform ?? 'twitter');
@@ -94,7 +93,7 @@ export function NewMessageDialog({
 
   // Auto-select the first eligible account when the dialog opens.
   useEffect(() => {
-    if (open && !accountId && eligible.length > 0) setAccountId(eligible[0]._id);
+    if (open && !accountId && eligible.length > 0) setAccountId(eligible[0].id);
   }, [open, eligible, accountId]);
 
   const sendDisabled =
@@ -108,17 +107,12 @@ export function NewMessageDialog({
       ? wa.previewBody || `[template] ${wa.templateName}`
       : message.trim();
     try {
-      const body: Record<string, unknown> = { accountId };
+      const body: Record<string, unknown> = { accountId, platform };
       if (isWhatsApp) {
-        body.participantId = recipient.replace(/[^\d]/g, '');
-        // Store/display the rendered template body (what the recipient sees);
-        // the actual send still uses the template fields below.
-        body.message = preview;
-        body.templateName = wa.templateName;
-        body.templateLanguage = wa.selected?.language || 'en_US';
-        body.templateParams = wa.params;
+        body.to = `+${recipient.replace(/[^\d]/g, '')}`;
+        body.template = { type: 'generic', elements: [wa.buildPayload()] };
       } else {
-        body.participantUsername = normalizeHandle(recipient);
+        body.toUsername = normalizeHandle(recipient);
         body.message = message.trim();
       }
       const res = await apiFetch<CreateConversationResponse>('/api/conversations', {
@@ -126,15 +120,14 @@ export function NewMessageDialog({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const data = res.data;
-      if (!data?.conversationId) throw new Error('Failed to start conversation');
+      if (!res.conversationId) throw new Error('Failed to start conversation');
 
       const conversation: Conversation = {
-        id: data.conversationId,
+        id: res.conversationId,
         accountId,
         accountUsername: account.username,
         platform,
-        participantName: data.participantName || recipient,
+        participantName: recipient,
         lastMessage: preview,
         updatedTime: new Date().toISOString(),
         status: 'active',
@@ -187,7 +180,7 @@ export function NewMessageDialog({
                     <span className="flex min-w-0 items-center gap-2">
                       <PlatformIcon platform={account.platform} />
                       <span className="truncate">
-                        {account.username || account.displayName || account._id}
+                        {account.username || account.displayName || account.id}
                       </span>
                     </span>
                   ) : (
@@ -197,11 +190,11 @@ export function NewMessageDialog({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="max-h-72 w-72 overflow-y-auto">
                   {eligible.map((a) => (
-                    <DropdownMenuItem key={a._id} onSelect={() => setAccountId(a._id)}>
+                    <DropdownMenuItem key={a.id} onSelect={() => setAccountId(a.id)}>
                       <PlatformIcon platform={a.platform} />
-                      <span className="truncate">{a.username || a.displayName || a._id}</span>
+                      <span className="truncate">{a.username || a.displayName || a.id}</span>
                       <Check
-                        className={cn('ml-auto size-3.5', accountId !== a._id && 'opacity-0')}
+                        className={cn('ml-auto size-3.5', accountId !== a.id && 'opacity-0')}
                       />
                     </DropdownMenuItem>
                   ))}

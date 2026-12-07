@@ -102,6 +102,24 @@ describe('api-client', () => {
     expect(isRatePaused()).toBe(false);
   });
 
+  it('reads the code and message of a v2 error envelope', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          status: 403,
+          body: { error: { code: 'inbox_required', message: 'Inbox addon required.' } },
+        }),
+      ),
+    );
+    const err = await apiFetch('/api/x').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    const apiErr = err as ApiError;
+    expect(apiErr.code).toBe('inbox_required');
+    expect(apiErr.message).toBe('Inbox addon required.');
+    expect(apiErr.status).toBe(403);
+  });
+
   it('tolerates non-JSON error bodies', async () => {
     vi.stubGlobal(
       'fetch',

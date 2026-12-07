@@ -39,9 +39,9 @@ import { cn } from '@/lib/utils';
  */
 
 interface PermissionAction {
-  action_name: 'send_call_permission_request' | 'start_call';
-  can_perform_action: boolean;
-  limits?: { time_period: string; max_allowed: number; current_usage: number }[];
+  actionName: 'send_call_permission_request' | 'start_call';
+  canPerformAction: boolean;
+  limits?: { timePeriod: string; maxAllowed: number; currentUsage: number }[];
 }
 
 interface PermissionResponse {
@@ -86,19 +86,19 @@ const FORWARD_DEST_PATTERN = /^(tel:\+\d{6,}|sip:[^\s]+|wss:\/\/[^\s]+|\+\d{6,15
 /** "1 of 2 left this week" style summary for the consent-prompt budget. */
 function promptBudget(perms: PermissionResponse | null): string | null {
   const limits = perms?.actions?.find(
-    (a) => a.action_name === 'send_call_permission_request',
+    (a) => a.actionName === 'send_call_permission_request',
   )?.limits;
   if (!limits?.length) return null;
   const parts = limits
-    .filter((l) => typeof l.max_allowed === 'number' && typeof l.current_usage === 'number')
+    .filter((l) => typeof l.maxAllowed === 'number' && typeof l.currentUsage === 'number')
     .map((l) => {
-      const left = Math.max(0, l.max_allowed - l.current_usage);
+      const left = Math.max(0, l.maxAllowed - l.currentUsage);
       const period =
-        String(l.time_period || '').toLowerCase().includes('week') ||
-        String(l.time_period || '').includes('7')
+        String(l.timePeriod || '').toLowerCase().includes('week') ||
+        String(l.timePeriod || '').includes('7')
           ? 'this week'
           : 'today';
-      return `${left} of ${l.max_allowed} left ${period}`;
+      return `${left} of ${l.maxAllowed} left ${period}`;
     });
   return parts.length ? `Prompt budget: ${parts.join(' · ')}.` : null;
 }
@@ -193,7 +193,7 @@ export function CallDialpadDialog({
       throw new Error(raw || 'Could not check call permission. Please try again.');
     }
     setPerms(p);
-    return !!p.actions?.find((a) => a.action_name === 'start_call')?.can_perform_action;
+    return !!p.actions?.find((a) => a.actionName === 'start_call')?.canPerformAction;
   }, [accountId, to]);
 
   const check = useCallback(async () => {
@@ -261,10 +261,10 @@ export function CallDialpadDialog({
             `/api/whatsapp/calls/${encodeURIComponent(callId)}?accountId=${encodeURIComponent(accountId)}`,
             { cache: 'no-store' },
           );
-          const d = (await r.json().catch((): null => null)) as { call?: LiveCall } | null;
-          if (d?.call) {
-            setLiveCall(d.call);
-            if (d.call.status === 'ended' || d.call.status === 'failed') clearInterval(t);
+          const call = r.ok ? ((await r.json().catch((): null => null)) as LiveCall | null) : null;
+          if (call?.status) {
+            setLiveCall(call);
+            if (call.status === 'ended' || call.status === 'failed') clearInterval(t);
           }
         } catch {
           /* transient; keep polling */
@@ -353,7 +353,7 @@ export function CallDialpadDialog({
       });
       const data = (await r.json().catch((): null => null)) as {
         error?: { message?: string } | string;
-        callId?: string;
+        id?: string;
       } | null;
       if (!r.ok) {
         const msg =
@@ -362,7 +362,7 @@ export function CallDialpadDialog({
             : (data?.error?.message ?? 'Failed to place call');
         throw new Error(msg);
       }
-      setCallId(data?.callId ?? null);
+      setCallId(data?.id ?? null);
       setLiveCall({ status: 'ringing' });
       setElapsed(0);
       setState('in_call');

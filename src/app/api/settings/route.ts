@@ -34,7 +34,7 @@ export async function PUT(req: Request) {
   const result = await fetchMessageAccounts({ forceRefresh: true });
   if (result instanceof Response) return result;
 
-  const live = new Set(result.accounts.map((a) => a._id));
+  const live = new Set(result.accounts.map((a) => a.id));
   const sanitized = [...new Set(ids)].filter((id) => live.has(id));
   return Response.json(
     { selectedAccountIds: sanitized },

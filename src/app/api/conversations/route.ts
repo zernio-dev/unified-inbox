@@ -2,18 +2,24 @@ import { fetchMessageAccounts, readSettings } from '@/lib/server/settings';
 import {
   forwardQuery,
   hasApiKey,
+  invalidJsonResponse,
   jsonWithUpstreamHeaders,
   missingKeyResponse,
   passthrough,
-  proxy,
+  pickFields,
+  readJsonObject,
+  sendJson,
   zernioFetch,
+  zernioV1Fetch,
 } from '@/lib/server/zernio';
 
 export async function GET(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
 
-  const qs = forwardQuery(req, ['platform', 'accountId', 'status', 'sortOrder', 'limit', 'cursor']);
-  const upstream = await zernioFetch(`/v1/inbox/conversations${qs}`);
+  const qs = forwardQuery(req, ['platform', 'accountId', 'status', 'sort', 'limit', 'cursor']);
+  const upstream = await zernioFetch(
+    `/conversations${qs}${qs ? '&' : '?'}include=unreadCount`,
+  );
   if (!upstream.ok) return passthrough(upstream);
 
   // With an explicit accountId the caller already scoped the result; otherwise
@@ -38,5 +44,50 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
-  return proxy({ req, path: '/v1/inbox/conversations', method: 'POST', jsonBody: true });
+  const body = await readJsonObject(req);
+  if (!body) return invalidJsonResponse();
+  if (body.platform === 'reddit') return startRedditConversation(body);
+  return passthrough(
+    await sendJson({
+      path: '/messages',
+      body: pickFields(body, ['accountId', 'to', 'toUsername', 'message', 'template']),
+      idempotent: true,
+    }),
+  );
+}
+
+async function startRedditConversation(body: Record<string, unknown>): Promise<Response> {
+  const created = await zernioV1Fetch('/inbox/conversations', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      accountId: body.accountId,
+      participantUsername: body.toUsername,
+      message: body.message,
+    }),
+  });
+  if (!created.ok) return passthrough(created);
+  const { data } = (await created.json()) as { data?: { conversationId?: string } };
+  const conversationId = await findV2ConversationId({
+    accountId: String(body.accountId),
+    platformConversationId: data?.conversationId,
+  });
+  return Response.json({ conversationId }, { status: 201 });
+}
+
+async function findV2ConversationId(opts: {
+  accountId: string;
+  platformConversationId?: string;
+}): Promise<string | undefined> {
+  const res = await zernioFetch(
+    `/conversations?accountId=${encodeURIComponent(opts.accountId)}&limit=100`,
+  );
+  if (!res.ok) return undefined;
+  const { data } = (await res.json()) as {
+    data?: { id: string | null; platformConversationId: string }[];
+  };
+  const match = data?.find(
+    (c) => c.platformConversationId === opts.platformConversationId || c.id === opts.platformConversationId,
+  );
+  return match?.id ?? undefined;
 }

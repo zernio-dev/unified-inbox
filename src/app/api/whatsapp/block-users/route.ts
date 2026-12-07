@@ -1,18 +1,41 @@
-import { hasApiKey, missingKeyResponse, proxy } from '@/lib/server/zernio';
+import {
+  hasApiKey,
+  invalidJsonResponse,
+  missingKeyResponse,
+  passthrough,
+  proxy,
+  readJsonObject,
+  sendJson,
+} from '@/lib/server/zernio';
 
-const PATH = '/v1/whatsapp/block-users';
+function blockedUsersPath(accountId: string): string {
+  return `/channels/whatsapp/${encodeURIComponent(accountId)}/blocked-users`;
+}
 
 export async function GET(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
-  return proxy({ req, path: PATH, query: ['accountId', 'limit', 'after'] });
+  const accountId = new URL(req.url).searchParams.get('accountId') ?? '';
+  return proxy({ req, path: blockedUsersPath(accountId), query: ['limit', 'cursor'] });
+}
+
+async function changeBlockedUsers(req: Request, method: 'POST' | 'DELETE'): Promise<Response> {
+  const body = await readJsonObject(req);
+  if (!body) return invalidJsonResponse();
+  return passthrough(
+    await sendJson({
+      path: blockedUsersPath(String(body.accountId ?? '')),
+      body: { users: body.users },
+      method,
+    }),
+  );
 }
 
 export async function POST(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
-  return proxy({ req, path: PATH, method: 'POST', jsonBody: true });
+  return changeBlockedUsers(req, 'POST');
 }
 
 export async function DELETE(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
-  return proxy({ req, path: PATH, method: 'DELETE', jsonBody: true });
+  return changeBlockedUsers(req, 'DELETE');
 }

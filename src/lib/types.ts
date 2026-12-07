@@ -73,18 +73,17 @@ export interface Selection {
 }
 
 export interface Account {
-  _id: string;
+  id: string;
   platform: Platform;
   username?: string;
-  displayName?: string;
-  profilePicture?: string;
-  profileId?: { _id: string; name: string } | string | null;
-  isActive?: boolean;
-  enabled?: boolean;
+  displayName?: string | null;
+  profilePicture?: string | null;
+  profileId?: string | null;
+  status?: 'connected' | 'disconnected';
 }
 
 export interface Profile {
-  _id: string;
+  id: string;
   name: string;
   color?: string;
   isDefault?: boolean;

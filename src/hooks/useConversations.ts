@@ -33,7 +33,7 @@ export interface ConversationFilters {
 interface ConversationsResponse {
   data?: Conversation[];
   pagination?: { hasMore?: boolean; nextCursor?: string | null };
-  meta?: { failedAccounts?: { accountId?: string; username?: string; error?: string }[] };
+  meta?: { failedAccounts?: { accountId?: string; accountUsername?: string; error?: string }[] };
 }
 
 interface ConversationsPage {
@@ -54,7 +54,10 @@ async function fetchConversationsPage({
   sortOrder: 'asc' | 'desc';
   cursor?: string;
 }): Promise<ConversationsPage> {
-  const params = new URLSearchParams({ sortOrder, limit: String(PAGE_LIMIT) });
+  const params = new URLSearchParams({
+    sort: sortOrder === 'asc' ? 'last-message-asc' : 'last-message-desc',
+    limit: String(PAGE_LIMIT),
+  });
   if (platform !== 'all') params.set('platform', platform);
   if (accountId) params.set('accountId', accountId);
   if (cursor) params.set('cursor', cursor);
@@ -64,7 +67,7 @@ async function fetchConversationsPage({
     hasMore: body.pagination?.hasMore ?? false,
     nextCursor: body.pagination?.nextCursor ?? null,
     failedAccounts: (body.meta?.failedAccounts ?? []).map(
-      (f) => f.username || f.accountId || f.error || 'unknown',
+      (f) => f.accountUsername || f.accountId || f.error || 'unknown',
     ),
   };
 }

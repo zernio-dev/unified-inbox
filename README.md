@@ -62,8 +62,11 @@ Or click the **Deploy with Vercel** button above and paste your API key when pro
 # Required. Get yours from the Zernio dashboard.
 ZERNIO_API_KEY=
 
-# Optional. Defaults to https://zernio.com/api
+# Optional. Defaults to https://api.zernio.com/v2
 # ZERNIO_API_URL=
+
+# Optional. Defaults to https://zernio.com/api/v1 (only for starting Reddit conversations)
+# ZERNIO_V1_API_URL=
 
 # Optional. Set to 'true' to enable the WhatsApp Business Calling dial pad.
 # NEXT_PUBLIC_WHATSAPP_CALLING_ENABLED=
@@ -75,7 +78,7 @@ This app has **no authentication layer of its own**. Anyone who can reach your d
 
 ## How it works
 
-A stateless Next.js 15 app. Server-side proxy routes attach your `ZERNIO_API_KEY` and forward to the Zernio API, so the key never ships to the browser. React Query polls the conversation list every 10 seconds and the open thread every 5 seconds, with optimistic sends and automatic backoff when rate limited. Which accounts to track is stored in a cookie. There is nothing else to operate: no database, no workers, no webhooks.
+A stateless Next.js 15 app. Server-side proxy routes attach your `ZERNIO_API_KEY` and forward to the Zernio API v2, so the key never ships to the browser. React Query polls the conversation list every 10 seconds and the open thread every 5 seconds, with optimistic sends and automatic backoff when rate limited. Which accounts to track is stored in a cookie. There is nothing else to operate: no database, no workers, no webhooks.
 
 Built with Next.js 15, React 19, Tailwind CSS 4, shadcn/ui, and TanStack Query.
 

@@ -1,6 +1,6 @@
 import { hasApiKey, missingKeyResponse, zernioFetch } from '@/lib/server/zernio';
 
-const WHATSAPP_MEDIA_PATH = /^\/api\/v1\/whatsapp\/media\/[^?]+/;
+const WHATSAPP_MEDIA_PATH = /^\/api\/v1\/whatsapp\/media\/(\d{1,32})\?accountId=([a-f0-9]{24})$/;
 const TELEGRAM_FILE_URL = /^https:\/\/api\.telegram\.org\/file\//;
 
 export async function GET(req: Request) {
@@ -23,9 +23,12 @@ export async function GET(req: Request) {
   }
 
   let upstream: Response;
-  if (WHATSAPP_MEDIA_PATH.test(url) && !url.includes('..')) {
-    // BASE already ends in /api, so strip the local /api prefix. Auth required upstream.
-    upstream = await zernioFetch(url.replace(/^\/api/, ''));
+  const whatsappMedia = WHATSAPP_MEDIA_PATH.exec(url);
+  if (whatsappMedia && !url.includes('..')) {
+    const [, mediaId, accountId] = whatsappMedia;
+    upstream = await zernioFetch(
+      `/channels/whatsapp/${encodeURIComponent(accountId)}/media/${encodeURIComponent(mediaId)}`,
+    );
   } else if (TELEGRAM_FILE_URL.test(url)) {
     // Public Telegram file CDN: never send our Authorization header to it.
     upstream = await fetch(url, { cache: 'no-store' });

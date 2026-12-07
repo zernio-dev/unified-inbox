@@ -18,7 +18,7 @@ const MESSAGES_POLL_INTERVAL_MS = 5_000;
 const PAGE_LIMIT = 100;
 
 interface MessagesResponse {
-  messages?: Message[];
+  data?: Message[];
   pagination?: { hasMore?: boolean; nextCursor?: string | null };
 }
 
@@ -44,7 +44,7 @@ async function fetchMessagesPage({
     `/api/conversations/${encodeURIComponent(conversationId)}/messages?${params}`,
   );
   return {
-    messages: [...(body.messages ?? [])].reverse(),
+    messages: [...(body.data ?? [])].reverse(),
     hasMore: body.pagination?.hasMore ?? false,
     nextCursor: body.pagination?.nextCursor ?? null,
   };
