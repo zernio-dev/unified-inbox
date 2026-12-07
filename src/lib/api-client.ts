@@ -72,7 +72,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
       status: res.status,
       code: error?.code ?? body.code,
       retryAfter,
-      trialAvailable: body.trialAvailable,
+      trialAvailable: body.trialAvailable ?? error?.message?.includes('free 7-day trial'),
     });
   }
   return res.json() as Promise<T>;

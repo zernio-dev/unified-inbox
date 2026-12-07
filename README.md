@@ -72,6 +72,8 @@ ZERNIO_API_KEY=
 # NEXT_PUBLIC_WHATSAPP_CALLING_ENABLED=
 ```
 
+Upgrading from a version that called API v1: `ZERNIO_API_URL` is now the v2 base. If you set it to `https://zernio.com/api`, remove it or set it to `https://api.zernio.com/v2`.
+
 ## Security note
 
 This app has **no authentication layer of its own**. Anyone who can reach your deployment can read and send messages through your API key. Run it locally, deploy it behind your own auth (for example Vercel Deployment Protection), or keep the URL private.

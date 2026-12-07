@@ -8,6 +8,7 @@ import {
   resetRateLimitLatch,
   toApiError,
 } from '../api-client';
+import { classifyApiError } from '@/components/error-screens';
 
 function jsonResponse({
   status,
@@ -102,22 +103,34 @@ describe('api-client', () => {
     expect(isRatePaused()).toBe(false);
   });
 
-  it('reads the code and message of a v2 error envelope', async () => {
+  it('reads the code and message of a v2 error envelope and the trial offer in it', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
         jsonResponse({
           status: 403,
-          body: { error: { code: 'inbox_required', message: 'Inbox addon required.' } },
+          body: {
+            error: {
+              code: 'invalid_resource_state',
+              message: 'Inbox addon required. Start a free 7-day trial to get started.',
+            },
+          },
         }),
       ),
     );
     const err = await apiFetch('/api/x').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     const apiErr = err as ApiError;
-    expect(apiErr.code).toBe('inbox_required');
-    expect(apiErr.message).toBe('Inbox addon required.');
+    expect(apiErr.code).toBe('invalid_resource_state');
+    expect(apiErr.message).toBe('Inbox addon required. Start a free 7-day trial to get started.');
     expect(apiErr.status).toBe(403);
+    expect(apiErr.trialAvailable).toBe(true);
+    expect(classifyApiError(apiErr)).toBe('addon');
+  });
+
+  it('does not show the add-on screen for other v2 state refusals', () => {
+    const err = new ApiError({ message: 'Profile over limit', status: 403, code: 'invalid_resource_state' });
+    expect(classifyApiError(err)).toBeNull();
   });
 
   it('tolerates non-JSON error bodies', async () => {

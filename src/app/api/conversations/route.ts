@@ -72,6 +72,18 @@ async function startRedditConversation(body: Record<string, unknown>): Promise<R
     accountId: String(body.accountId),
     platformConversationId: data?.conversationId,
   });
+  if (!conversationId) {
+    return Response.json(
+      {
+        error: {
+          code: 'conversation_not_listed',
+          message:
+            'The message was sent, but the new conversation is not listed yet. Refresh the inbox to open it instead of sending again.',
+        },
+      },
+      { status: 502 },
+    );
+  }
   return Response.json({ conversationId }, { status: 201 });
 }
 
