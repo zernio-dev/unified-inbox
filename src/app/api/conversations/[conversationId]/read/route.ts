@@ -7,8 +7,7 @@ export async function POST(req: Request, ctx: Ctx) {
   const { conversationId } = await ctx.params;
   return proxy({
     req,
-    path: `/v1/inbox/conversations/${encodeURIComponent(conversationId)}/read`,
+    path: `/conversations/${encodeURIComponent(conversationId)}/reads`,
     method: 'POST',
-    jsonBody: true,
   });
 }

@@ -60,18 +60,19 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   const res = await fetch(path, { cache: 'no-store', ...init });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as {
-      error?: string;
+      error?: string | { message?: string; code?: string };
       code?: string;
       trialAvailable?: boolean;
     };
+    const error = typeof body.error === 'string' ? { message: body.error } : body.error;
     const retryAfter = parseRetryAfter(res);
     if (res.status === 429) notifyRateLimited(retryAfter ?? 30);
     throw new ApiError({
-      message: body.error || res.statusText || 'Request failed',
+      message: error?.message || res.statusText || 'Request failed',
       status: res.status,
-      code: body.code,
+      code: error?.code ?? body.code,
       retryAfter,
-      trialAvailable: body.trialAvailable,
+      trialAvailable: body.trialAvailable ?? error?.message?.includes('free 7-day trial'),
     });
   }
   return res.json() as Promise<T>;

@@ -189,6 +189,7 @@ export function ConversationListPane({
     patchConversation,
     addConversation,
     failedAccounts,
+    reconnectAccounts,
   } = useConversations({
     platform: filters.platform,
     accountId: filters.account,
@@ -384,6 +385,11 @@ export function ConversationListPane({
         <FilterRow filters={filters} setFilter={setFilter} />
       </div>
 
+      {reconnectAccounts.length > 0 && (
+        <div className="flex-none border-b border-[var(--chat-border)] bg-[var(--chat-warning-bg)] px-3 py-1.5 text-xs text-[var(--chat-warning-fg)]">
+          Needs reconnecting in Zernio: {reconnectAccounts.map((u) => `@${u}`).join(', ')}
+        </div>
+      )}
       {failedAccounts.length > 0 && (
         <div className="flex-none border-b border-[var(--chat-border)] bg-[var(--chat-warning-bg)] px-3 py-1.5 text-xs text-[var(--chat-warning-fg)]">
           Some accounts failed to load: {failedAccounts.map((u) => `@${u}`).join(', ')}

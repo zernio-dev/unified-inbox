@@ -12,9 +12,17 @@ import { useRateLimitState, type ApiError } from '@/lib/api-client';
  */
 export function classifyApiError(error: ApiError | null): 'setup' | 'addon' | null {
   if (!error) return null;
-  if (error.code === 'INBOX_REQUIRED') return 'addon';
+  if (isInboxAddonRefusal(error)) return 'addon';
   if (error.status === 401 || error.code === 'missing_api_key') return 'setup';
   return null;
+}
+
+function isInboxAddonRefusal(error: ApiError): boolean {
+  return (
+    error.status === 403 &&
+    error.code === 'invalid_resource_state' &&
+    /^Inbox (addon|access) required/.test(error.message)
+  );
 }
 
 function FullScreenCard({ children }: { children: React.ReactNode }) {

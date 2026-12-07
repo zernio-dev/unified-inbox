@@ -22,7 +22,7 @@
 - **Full WhatsApp messaging.** Templates with variable preview, interactive buttons, lists, CTA links, WhatsApp Flows, location and contact cards, voice notes recorded in the browser, reactions, and quoted replies.
 - **24-hour window enforcement.** Outside WhatsApp's customer service window the composer switches to approved templates automatically.
 - **Read receipts and delivery ticks.** Sent, delivered, read (blue ticks), failed with the platform's error message, plus optimistic sending states.
-- **Start conversations.** New outbound DMs on X, Bluesky, Reddit, and WhatsApp (template-based).
+- **Start conversations.** New outbound DMs on X, Bluesky, and WhatsApp (template-based).
 - **Rich message rendering.** Photos, videos, voice messages, files, stickers, shared posts, story replies, edits with history, deleted-message indicators.
 - **Block and unblock** WhatsApp contacts from the thread.
 - **WhatsApp Business Calling** dial pad (optional, behind a flag).
@@ -62,12 +62,14 @@ Or click the **Deploy with Vercel** button above and paste your API key when pro
 # Required. Get yours from the Zernio dashboard.
 ZERNIO_API_KEY=
 
-# Optional. Defaults to https://zernio.com/api
+# Optional. Defaults to https://api.zernio.com/v2
 # ZERNIO_API_URL=
 
 # Optional. Set to 'true' to enable the WhatsApp Business Calling dial pad.
 # NEXT_PUBLIC_WHATSAPP_CALLING_ENABLED=
 ```
+
+Upgrading from a version that called API v1: `ZERNIO_API_URL` is now the v2 base. If you set it to `https://zernio.com/api`, remove it or set it to `https://api.zernio.com/v2`.
 
 ## Security note
 
@@ -75,7 +77,7 @@ This app has **no authentication layer of its own**. Anyone who can reach your d
 
 ## How it works
 
-A stateless Next.js 15 app. Server-side proxy routes attach your `ZERNIO_API_KEY` and forward to the Zernio API, so the key never ships to the browser. React Query polls the conversation list every 10 seconds and the open thread every 5 seconds, with optimistic sends and automatic backoff when rate limited. Which accounts to track is stored in a cookie. There is nothing else to operate: no database, no workers, no webhooks.
+A stateless Next.js 15 app. Server-side proxy routes attach your `ZERNIO_API_KEY` and forward to the Zernio API v2, so the key never ships to the browser. React Query polls the conversation list every 10 seconds and the open thread every 5 seconds, with optimistic sends and automatic backoff when rate limited. Which accounts to track is stored in a cookie. There is nothing else to operate: no database, no workers, no webhooks.
 
 Built with Next.js 15, React 19, Tailwind CSS 4, shadcn/ui, and TanStack Query.
 

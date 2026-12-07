@@ -2,18 +2,23 @@ import { fetchMessageAccounts, readSettings } from '@/lib/server/settings';
 import {
   forwardQuery,
   hasApiKey,
+  invalidJsonResponse,
   jsonWithUpstreamHeaders,
   missingKeyResponse,
   passthrough,
-  proxy,
+  pickFields,
+  readJsonObject,
+  sendJson,
   zernioFetch,
 } from '@/lib/server/zernio';
 
 export async function GET(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
 
-  const qs = forwardQuery(req, ['platform', 'accountId', 'status', 'sortOrder', 'limit', 'cursor']);
-  const upstream = await zernioFetch(`/v1/inbox/conversations${qs}`);
+  const qs = forwardQuery(req, ['platform', 'accountId', 'status', 'sort', 'limit', 'cursor']);
+  const upstream = await zernioFetch(
+    `/conversations${qs}${qs ? '&' : '?'}include=unreadCount`,
+  );
   if (!upstream.ok) return passthrough(upstream);
 
   // With an explicit accountId the caller already scoped the result; otherwise
@@ -38,5 +43,13 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!hasApiKey()) return missingKeyResponse();
-  return proxy({ req, path: '/v1/inbox/conversations', method: 'POST', jsonBody: true });
+  const body = await readJsonObject(req);
+  if (!body) return invalidJsonResponse();
+  return passthrough(
+    await sendJson({
+      path: '/messages',
+      body: pickFields(body, ['accountId', 'to', 'toUsername', 'message', 'template']),
+      idempotent: true,
+    }),
+  );
 }

@@ -1,9 +1,7 @@
-const BASE = (process.env.ZERNIO_API_URL || 'https://zernio.com/api').replace(/\/$/, '');
+import packageJson from '../../../package.json';
 
-// fetch() supports half-duplex streaming bodies but RequestInit doesn't declare `duplex` yet.
-interface DuplexRequestInit extends RequestInit {
-  duplex: 'half';
-}
+const BASE = (process.env.ZERNIO_API_URL || 'https://api.zernio.com/v2').replace(/\/$/, '');
+const USER_AGENT = `unified-inbox/${packageJson.version}`;
 
 const FORWARDED_HEADERS = [
   'content-type',
@@ -12,10 +10,6 @@ const FORWARDED_HEADERS = [
   'x-ratelimit-reset',
   'retry-after',
 ];
-
-export function zernioBase(): string {
-  return BASE;
-}
 
 export function hasApiKey(): boolean {
   return Boolean(process.env.ZERNIO_API_KEY);
@@ -31,10 +25,30 @@ export function missingKeyResponse(): Response {
   );
 }
 
-export function zernioFetch(path: string, init?: RequestInit): Promise<Response> {
+function authorizedFetch(url: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   headers.set('Authorization', `Bearer ${process.env.ZERNIO_API_KEY}`);
-  return fetch(`${BASE}${path}`, { ...init, headers, cache: 'no-store' });
+  headers.set('User-Agent', USER_AGENT);
+  return fetch(url, { ...init, headers, cache: 'no-store' });
+}
+
+export function zernioFetch(path: string, init?: RequestInit): Promise<Response> {
+  return authorizedFetch(`${BASE}${path}`, init);
+}
+
+export function sendJson(opts: {
+  path: string;
+  body: unknown;
+  method?: 'POST' | 'PATCH' | 'DELETE';
+  idempotent?: boolean;
+}): Promise<Response> {
+  const headers = new Headers({ 'content-type': 'application/json' });
+  if (opts.idempotent) headers.set('idempotency-key', crypto.randomUUID());
+  return zernioFetch(opts.path, {
+    method: opts.method ?? 'POST',
+    headers,
+    body: JSON.stringify(opts.body),
+  });
 }
 
 function pickForwardHeaders(from: Headers): Headers {
@@ -72,42 +86,60 @@ export function forwardQuery(req: Request, allowed: string[]): string {
   return qs ? `?${qs}` : '';
 }
 
-/** One-shot proxy: forward allowed query params and (optionally) the JSON body, return passthrough. */
+export async function readJsonObject(req: Request): Promise<Record<string, unknown> | null> {
+  const body: unknown = await req.json().catch(() => null);
+  return typeof body === 'object' && body !== null && !Array.isArray(body)
+    ? (body as Record<string, unknown>)
+    : null;
+}
+
+export function invalidJsonResponse(): Response {
+  return Response.json(
+    { error: 'Invalid JSON body', code: 'invalid_field_value' },
+    { status: 400 },
+  );
+}
+
+export function pickFields(
+  body: Record<string, unknown>,
+  fields: string[],
+): Record<string, unknown> {
+  return Object.fromEntries(fields.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+}
+
 export async function proxy(opts: {
   req: Request;
   path: string;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: string[];
-  jsonBody?: boolean;
+  bodyFields?: string[];
 }): Promise<Response> {
-  const { req, path, method = 'GET', query = [], jsonBody = false } = opts;
+  const { req, path, method = 'GET', query = [], bodyFields } = opts;
   const init: RequestInit = { method };
-  if (jsonBody) {
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return Response.json(
-        { error: 'Invalid JSON body', code: 'invalid_field_value' },
-        { status: 400 },
-      );
-    }
-    init.body = JSON.stringify(body);
+  if (bodyFields) {
+    const body = await readJsonObject(req);
+    if (!body) return invalidJsonResponse();
+    init.body = JSON.stringify(pickFields(body, bodyFields));
     init.headers = { 'content-type': 'application/json' };
   }
   const upstream = await zernioFetch(`${path}${forwardQuery(req, query)}`, init);
   return passthrough(upstream);
 }
 
-/** Stream a multipart request body to upstream without buffering it. */
-export function forwardMultipart(opts: { req: Request; path: string }): Promise<Response> {
-  const init: DuplexRequestInit = {
-    method: 'POST',
-    body: opts.req.body,
-    headers: {
-      'content-type': opts.req.headers.get('content-type') ?? 'multipart/form-data',
-    },
-    duplex: 'half',
-  };
-  return zernioFetch(opts.path, init);
+export async function fetchAllPages<T>(path: string): Promise<{ data: T[] } | Response> {
+  const data: T[] = [];
+  let cursor: string | null = null;
+  do {
+    const params = new URLSearchParams({ limit: '100' });
+    if (cursor) params.set('cursor', cursor);
+    const res = await zernioFetch(`${path}${path.includes('?') ? '&' : '?'}${params}`);
+    if (!res.ok) return passthrough(res);
+    const body = (await res.json()) as {
+      data?: T[];
+      pagination?: { nextCursor?: string | null; hasMore?: boolean };
+    };
+    data.push(...(body.data ?? []));
+    cursor = body.pagination?.hasMore ? (body.pagination.nextCursor ?? null) : null;
+  } while (cursor);
+  return { data };
 }

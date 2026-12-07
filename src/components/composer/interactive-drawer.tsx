@@ -153,12 +153,12 @@ export function InteractiveDrawer({
     enabled: open && tab === 'flow' && !!accountId,
     staleTime: 300_000,
     queryFn: () =>
-      apiFetch<{ flows?: ZernioFlow[] }>(
+      apiFetch<{ data?: ZernioFlow[] }>(
         `/api/whatsapp/flows?accountId=${encodeURIComponent(accountId)}`,
       ),
   });
   const flows = useMemo(
-    () => (flowsQuery.data?.flows ?? []).filter((f) => f.status === 'PUBLISHED'),
+    () => (flowsQuery.data?.data ?? []).filter((f) => f.status === 'PUBLISHED'),
     [flowsQuery.data],
   );
   const selectedFlow = flows.find((f) => f.id === flowId);

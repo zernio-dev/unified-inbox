@@ -92,7 +92,7 @@ export default function Home() {
     return <InboxAddonScreen trialAvailable={screenError?.trialAvailable} />;
   }
 
-  const account = selected ? (accounts.find((a) => a._id === selected.accountId) ?? null) : null;
+  const account = selected ? (accounts.find((a) => a.id === selected.accountId) ?? null) : null;
   const conversation =
     selectedConversation && selected && selectedConversation.id === selected.conversationId
       ? selectedConversation

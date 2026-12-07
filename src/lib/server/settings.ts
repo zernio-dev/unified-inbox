@@ -1,6 +1,6 @@
 import { MESSAGE_PLATFORMS } from '@/lib/capabilities';
 import type { Account, Profile } from '@/lib/types';
-import { passthrough, zernioFetch } from './zernio';
+import { fetchAllPages } from './zernio';
 
 export const SETTINGS_COOKIE_NAME = 'unified-inbox-settings';
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -28,21 +28,15 @@ export async function fetchMessageAccounts(opts?: {
     return cache.data;
   }
 
-  const [accountsRes, profilesRes] = await Promise.all([
-    zernioFetch('/v1/accounts'),
-    zernioFetch('/v1/profiles'),
+  const [accountsPage, profilesPage] = await Promise.all([
+    fetchAllPages<Account>('/accounts'),
+    fetchAllPages<Profile>('/profiles'),
   ]);
-  if (!accountsRes.ok) return passthrough(accountsRes);
-  if (!profilesRes.ok) return passthrough(profilesRes);
+  if (accountsPage instanceof Response) return accountsPage;
+  if (profilesPage instanceof Response) return profilesPage;
 
-  const accountsBody = (await accountsRes.json()) as { accounts?: Account[] };
-  const profilesBody = (await profilesRes.json()) as { profiles?: Profile[] };
-
-  const accounts = (accountsBody.accounts ?? []).filter(
-    (a) =>
-      MESSAGE_PLATFORMS.includes(a.platform) && a.isActive !== false && a.enabled !== false,
-  );
-  const data = { accounts, profiles: profilesBody.profiles ?? [] };
+  const accounts = accountsPage.data.filter((a) => MESSAGE_PLATFORMS.includes(a.platform));
+  const data = { accounts, profiles: profilesPage.data };
   cache = { data, expiresAt: Date.now() + ACCOUNTS_CACHE_TTL_MS };
   return data;
 }
@@ -55,7 +49,7 @@ export function readSettings(opts: {
   accounts: Account[];
   cookieHeader: string | null;
 }): { selectedAccountIds: string[] } {
-  const liveIds = opts.accounts.map((a) => a._id);
+  const liveIds = opts.accounts.map((a) => a.id);
   const stored = parseSettingsCookie(opts.cookieHeader);
   if (stored) {
     const live = new Set(liveIds);

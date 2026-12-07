@@ -14,6 +14,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAccounts, useSaveSettings } from '@/hooks/useAccounts';
+import { needsReconnecting } from '@/lib/reconnect';
 import { cn } from '@/lib/utils';
 import type { Account, Profile } from '@/lib/types';
 
@@ -30,13 +31,11 @@ function groupByProfile({
   accounts: Account[];
   profiles: Profile[];
 }): ProfileGroup[] {
-  const namesById = new Map(profiles.map((p) => [p._id, p.name]));
+  const namesById = new Map(profiles.map((p) => [p.id, p.name]));
   const groups = new Map<string, ProfileGroup>();
   for (const account of accounts) {
-    const ref = account.profileId;
-    const id = typeof ref === 'string' ? ref : (ref?._id ?? 'default');
-    const name =
-      (typeof ref === 'object' && ref !== null ? ref.name : namesById.get(id)) || 'Default';
+    const id = account.profileId ?? 'default';
+    const name = namesById.get(id) || 'Default';
     const group = groups.get(id) ?? { id, name, accounts: [] };
     group.accounts.push(account);
     groups.set(id, group);
@@ -63,10 +62,15 @@ function AccountRow({
       <PlatformIcon platform={account.platform} className="flex-none" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">
-          {account.displayName || account.username || account._id}
+          {account.displayName || account.username || account.id}
         </span>
         {account.username && account.displayName && (
           <span className="block truncate text-xs text-muted-foreground">@{account.username}</span>
+        )}
+        {needsReconnecting(account) && (
+          <span className="block truncate text-xs text-[var(--chat-warning-fg)]">
+            Needs reconnecting in Zernio
+          </span>
         )}
       </span>
       <input
@@ -184,10 +188,10 @@ export default function SettingsPage() {
                   <div className="divide-y divide-[var(--chat-border)]">
                     {group.accounts.map((account) => (
                       <AccountRow
-                        key={account._id}
+                        key={account.id}
                         account={account}
-                        checked={selectedIds.includes(account._id)}
-                        onToggle={() => toggle(account._id)}
+                        checked={selectedIds.includes(account.id)}
+                        onToggle={() => toggle(account.id)}
                       />
                     ))}
                   </div>

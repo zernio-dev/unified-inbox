@@ -53,13 +53,13 @@ export function useTemplateComposer({
     enabled: enabled && !!accountId,
     staleTime: 300_000,
     queryFn: () =>
-      apiFetch<{ templates?: ZernioTemplate[]; data?: ZernioTemplate[] }>(
+      apiFetch<{ data?: ZernioTemplate[] }>(
         `/api/whatsapp/templates?accountId=${encodeURIComponent(accountId)}`,
       ),
   });
 
   const templates = useMemo(
-    () => (query.data?.templates ?? query.data?.data ?? []).filter((t) => t.status === 'APPROVED'),
+    () => (query.data?.data ?? []).filter((t) => t.status === 'APPROVED'),
     [query.data],
   );
 
